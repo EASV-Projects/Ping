@@ -1,6 +1,7 @@
 import greenfoot.Actor;
 import greenfoot.Greenfoot;
 import greenfoot.GreenfootImage;
+import greenfoot.World;
 
 
 /**
@@ -207,34 +208,35 @@ public class Ball extends Actor {
     /**
      * Check to see if the ball touched the floor.
      * If touching the floor, the game world is switched to GameOver
-     * Todo: Refactor this
      */
     private void checkGameOver() {
-        if (!isTouchingFloor() && GlobalConfig.getGameMode() == GlobalConfig.GameMode.SLIDING_AI) return;
+        GlobalConfig.GameMode mode = GlobalConfig.getGameMode();
 
-        PingWorld pingWorld = (PingWorld) this.getWorld();
-
-        if (GlobalConfig.getGameMode() == GlobalConfig.GameMode.SLIDING_AI) {
+        if (mode == GlobalConfig.GameMode.SLIDING_AI) {
+            if (!isTouchingFloor()) return;
             SoundManager.playGameOver();
-            Greenfoot.setWorld(new GameOver(pingWorld.getScoreManager().getGameLevel()));
+            Greenfoot.setWorld(new GameOver(((PingWorld) getWorld()).getScoreManager().getGameLevel()));
             return;
         }
 
-        if (pingWorld.getScoreManager().getP1Score() >= 10) {
-            if (GlobalConfig.getGameMode() == GlobalConfig.GameMode.BOT)
-                Greenfoot.setWorld(new GameOver(pingWorld.getScoreManager().getP1Score(), pingWorld.getScoreManager().getP2Score(), 1));
-            else
-                Greenfoot.setWorld(new GameOver("P1", pingWorld.getScoreManager().getP1Score(), pingWorld.getScoreManager().getP2Score()));
-        } else if (pingWorld.getScoreManager().getP2Score() >= 10) {
-            if (GlobalConfig.getGameMode() == GlobalConfig.GameMode.BOT) {
-                SoundManager.playGameOver();
-                Greenfoot.setWorld(new GameOver(pingWorld.getScoreManager().getP1Score(), pingWorld.getScoreManager().getP2Score(), 0));
-            }
+        ScoreManager scoreManager = ((PingWorld) getWorld()).getScoreManager();
+        int p1Score = scoreManager.getP1Score();
+        int p2Score = scoreManager.getP2Score();
 
+        if (p1Score < 10 && p2Score < 10) return;
 
-            if (GlobalConfig.getGameMode() == GlobalConfig.GameMode.TWO_PLAYER)
-                Greenfoot.setWorld(new GameOver("P2", pingWorld.getScoreManager().getP1Score(), pingWorld.getScoreManager().getP2Score()));
+        boolean p1Wins = p1Score >= 10;
+        World gameOverWorld = null;
 
+        if (mode == GlobalConfig.GameMode.BOT) {
+            gameOverWorld = new GameOver(p1Score, p2Score, p1Wins ? 1 : 0);
+        } else if (mode == GlobalConfig.GameMode.TWO_PLAYER) {
+            gameOverWorld = new GameOver(p1Wins ? "P1" : "P2", p1Score, p2Score);
+        }
+
+        if (gameOverWorld != null) {
+            SoundManager.playGameOver();
+            Greenfoot.setWorld(gameOverWorld);
         }
     }
 
